@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#17171c">
+<title>NAPJAK - 사진 용량 줄이기</title>
+<meta name="description" content="서류 제출용 '2MB 이하' 같은 제한에 맞게 사진 용량을 줄여 줘요. 사진은 내 기기 안에서만 처리돼요.">
+<style>
+  :root {
+    --bg: #17171c;
+    --surface: #202027;
+    --surface-2: #2c2c35;
+    --line: #2b2b33;
+    --text: #f2f4f6;
+    --sub: #9e9ea4;
+    --faint: #6b6b73;
+    --accent: #e5333f;
+    --accent-press: #c02430;
+    --accent-text: #ff6b75;
+    --accent-tint: rgba(229, 51, 63, .16);
+    --good: #3ddc97;
+    --warn: #ffb74d;
+    --bad: #ffb74d; /* errors use amber so they don't look like the red accent */
+    --radius: 20px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html { color-scheme: dark; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+    letter-spacing: -0.01em;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    font-variant-numeric: tabular-nums;
+  }
+  main { max-width: 520px; margin: 0 auto; padding: 48px 20px 28px; }
+
+  /* ---------- header ---------- */
+  h1 { margin: 0 0 12px; font-size: 1.9rem; line-height: 1.32; font-weight: 700; letter-spacing: -0.03em; }
+  .lead { margin: 0 0 22px; color: var(--sub); font-size: 1.02rem; }
+  .brand {
+    display: inline-flex; align-items: center; gap: 10px;
+    margin-bottom: 20px;
+    font-weight: 800; font-size: .95rem; letter-spacing: .2em;
+  }
+  .brand i { width: 26px; height: 9px; border-radius: 5px; background: var(--accent); }
+  .privacy {
+    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 24px;
+    padding: 16px 18px;
+    background: rgba(61, 220, 151, .08);
+    border: 1px solid rgba(61, 220, 151, .28);
+    border-radius: var(--radius);
+  }
+  .privacy .shield {
+    flex: none; width: 46px; height: 46px;
+    display: grid; place-items: center;
+    border-radius: 14px;
+    background: rgba(61, 220, 151, .16);
+    color: #3ddc97;
+  }
+  .privacy strong { display: block; font-size: 1.08rem; font-weight: 700; letter-spacing: -0.02em; }
+  .privacy span { display: block; margin-top: 2px; color: var(--sub); font-size: .88rem; line-height: 1.45; }
+
+  /* ---------- settings (list rows) ---------- */
+  .group { background: var(--surface); border-radius: var(--radius); overflow: hidden; margin-bottom: 14px; }
+  .row {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    min-height: 58px;
+    padding: 8px 20px;
+  }
+  .row + .row { border-top: 1px solid var(--line); }
+  .row .lbl { font-weight: 600; font-size: 1rem; flex: none; }
+  .row select, .row input {
+    font: inherit;
+    font-weight: 600;
+    color: var(--text);
+    background: transparent;
+    border: 0;
+    text-align: right;
+    text-align-last: right;
+    padding: 10px 0;
+    min-width: 0;
+    max-width: 60%;
+  }
+  .row select {
+    appearance: none; -webkit-appearance: none;
+    padding-right: 22px;
+    cursor: pointer;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%239e9ea4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E") no-repeat right center;
+  }
+  .row select option { color: #111; }
+  .row input { width: 120px; }
+  .row input::-webkit-outer-spin-button, .row input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .row input[type=number] { -moz-appearance: textfield; }
+
+  /* ---------- drop card ---------- */
+  .drop {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    padding: 36px 20px 24px;
+    text-align: center;
+    background: var(--surface);
+    border-radius: var(--radius);
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: border-color .15s, background-color .15s, transform .15s;
+  }
+  .drop .icon {
+    width: 56px; height: 56px; margin-bottom: 6px;
+    display: grid; place-items: center;
+    border-radius: 18px;
+    background: var(--surface-2);
+    color: var(--text);
+  }
+  .drop .big { font-size: 1.15rem; font-weight: 700; }
+  .drop .small { color: var(--sub); font-size: .9rem; margin-bottom: 14px; }
+  .drop.over { border-color: var(--accent); background: #2a1c20; transform: scale(1.01); }
+
+  /* ---------- buttons ---------- */
+  button, .btn {
+    font: inherit;
+    font-weight: 600;
+    color: var(--text);
+    background: var(--surface-2);
+    border: 0;
+    border-radius: 14px;
+    min-height: 48px;
+    padding: 0 20px;
+    text-decoration: none;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: background-color .12s, transform .1s, opacity .12s;
+  }
+  button:active, .btn:active { transform: scale(.97); }
+  button.primary, .btn.primary { background: var(--accent); color: #fff; }
+  button.primary:hover, .btn.primary:hover { background: #f04c57; }
+  button.primary:active, .btn.primary:active { background: var(--accent-press); }
+  .drop button { width: 100%; min-height: 56px; font-size: 1.05rem; border-radius: 16px; }
+  button:disabled { background: var(--surface-2); color: var(--faint); cursor: not-allowed; transform: none; }
+  button:focus-visible, .btn:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+    border-radius: 10px;
+  }
+
+  /* ---------- results ---------- */
+  .summary { margin: 34px 4px 14px; }
+  .summary .s-label { display: block; color: var(--sub); font-size: .92rem; }
+  .summary .s-big { display: block; font-size: 1.6rem; font-weight: 700; letter-spacing: -0.03em; }
+  .summary .s-big b { color: var(--text); }
+
+  .list { display: flex; flex-direction: column; gap: 10px; }
+  .card {
+    display: grid;
+    grid-template-columns: 56px 1fr auto;
+    gap: 14px;
+    align-items: center;
+    padding: 14px;
+    background: var(--surface);
+    border-radius: var(--radius);
+    animation: rise .25s ease-out;
+  }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @keyframes pulse { 50% { opacity: .45; } }
+  .card.working .result { animation: pulse 1.2s ease-in-out infinite; }
+  .thumb { width: 56px; height: 56px; object-fit: cover; border-radius: 14px; background: var(--surface-2); }
+  .info { min-width: 0; }
+  .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .result { font-size: .95rem; color: var(--sub); white-space: nowrap; }
+  .result b { color: var(--text); font-weight: 700; }
+  .meta { color: var(--faint); font-size: .82rem; }
+  .meta .good { color: var(--good); font-weight: 600; }
+  .note { margin-top: 4px; font-size: .84rem; color: var(--warn); }
+  .note.err { color: var(--bad); font-weight: 600; }
+  .btns { display: flex; align-items: center; gap: 6px; }
+  .btns .dl { min-height: 40px; padding: 0 16px; border-radius: 12px; background: var(--accent-tint); color: var(--accent-text); font-size: .95rem; }
+  .btns .dl:hover { background: rgba(229, 51, 63, .26); }
+  .btns .rm { min-height: 40px; width: 40px; padding: 0; background: transparent; color: var(--faint); }
+  .btns .rm:hover { color: var(--text); background: var(--surface-2); }
+
+  /* sticky bottom bar */
+  .actions {
+    position: sticky; bottom: 0;
+    display: flex; flex-direction: column; gap: 4px;
+    margin: 18px -20px 0;
+    padding: 28px 20px calc(14px + env(safe-area-inset-bottom));
+    background: linear-gradient(to bottom, rgba(23, 23, 28, 0), var(--bg) 38%);
+  }
+  #dlAll { width: 100%; min-height: 56px; font-size: 1.05rem; border-radius: 16px; }
+  #clear { background: transparent; color: var(--sub); min-height: 44px; font-weight: 500; }
+  #clear:hover { color: var(--text); }
+
+  /* ---------- info + footer ---------- */
+  details { margin-top: 28px; background: var(--surface); border-radius: var(--radius); padding: 0 20px; }
+  summary {
+    display: flex; align-items: center; justify-content: space-between;
+    min-height: 58px; cursor: pointer; list-style: none; font-weight: 600;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::after {
+    content: ""; width: 16px; height: 16px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%239e9ea4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E") no-repeat center;
+    transition: transform .2s;
+  }
+  details[open] summary::after { transform: rotate(180deg); }
+  details ul { margin: 0; padding: 0 0 18px 1.1em; color: var(--sub); font-size: .92rem; }
+  details li { margin: 8px 0; }
+  details b { color: var(--text); font-weight: 600; }
+  code { background: var(--surface-2); border-radius: 6px; padding: 1px 6px; font-size: .88em; color: var(--text); }
+  footer { margin-top: 28px; text-align: center; color: var(--faint); font-size: .84rem; }
+  footer a { color: var(--sub); text-decoration: none; }
+  footer a:hover { color: var(--text); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+  @media (max-width: 440px) {
+    .card { grid-template-columns: 56px 1fr; }
+    .btns { grid-column: 1 / -1; justify-content: flex-end; }
+    .btns .dl { flex: 1; }
+  }
+  @media (max-width: 380px) {
+    main { padding-top: 36px; }
+    h1 { font-size: 1.65rem; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><i></i>NAPJAK</div>
+  <h1>사진 용량,<br>간단하게 줄여요</h1>
+  <p class="lead">"2MB 이하로 제출해 주세요" 같은 제한에 딱 맞춰 드려요.</p>
+  <div class="privacy">
+    <div class="shield">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+    </div>
+    <div>
+      <strong>사진은 내 기기에서만 처리돼요</strong>
+      <span>서버로 보내지 않아요. 페이지를 연 뒤에는 인터넷이 끊겨도 동작해요.</span>
+    </div>
+  </div>
+
+  <section class="group" aria-label="설정">
+    <label class="row"><span class="lbl">목표 용량</span>
+      <select id="target">
+        <option value="0">제한 없음</option>
+        <option value="200">200KB 이하</option>
+        <option value="500">500KB 이하</option>
+        <option value="1024">1MB 이하</option>
+        <option value="2048" selected>2MB 이하</option>
+        <option value="5120">5MB 이하</option>
+        <option value="custom">직접 입력</option>
+      </select>
+    </label>
+    <label class="row" id="customWrap" hidden><span class="lbl">직접 입력 (KB)</span>
+      <input id="customKb" type="number" min="10" step="10" value="800" inputmode="numeric">
+    </label>
+    <label class="row"><span class="lbl">최대 가로 크기</span>
+      <select id="maxw">
+        <option value="0" selected>원본 그대로</option>
+        <option value="3000">3000px</option>
+        <option value="2000">2000px</option>
+        <option value="1600">1600px</option>
+        <option value="1200">1200px</option>
+        <option value="1000">1000px</option>
+        <option value="800">800px</option>
+      </select>
+    </label>
+  </section>
+
+  <section class="drop" id="drop">
+    <div class="icon" aria-hidden="true">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="4"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg>
+    </div>
+    <div class="big">줄일 사진을 올려 주세요</div>
+    <div class="small">여기로 끌어다 놓거나, 복사한 사진을 붙여넣어도 돼요</div>
+    <button class="primary" id="pick" type="button">사진 선택하기</button>
+    <input id="file" type="file" accept="image/*" multiple hidden>
+  </section>
+
+  <div class="summary" id="summary" hidden></div>
+  <section class="list" id="list" aria-live="polite"></section>
+
+  <div class="actions" id="actions" hidden>
+    <button class="primary" id="dlAll" type="button" disabled>모두 내려받기</button>
+    <button id="clear" type="button">모두 지우기</button>
+  </div>
+
+  <details>
+    <summary><span>💡 알아 두면 좋아요</span></summary>
+    <ul>
+      <li>결과는 JPG로 저장돼요. PNG처럼 투명한 부분이 있는 사진은 흰 배경으로 바뀌어요.</li>
+      <li>원본은 그대로 두고, 줄인 사진을 <b>새 파일</b>(<code>이름_small.jpg</code>)로 받아요.</li>
+      <li>줄인 사진에서는 위치(GPS) 같은 숨은 정보가 빠져요. "그대로 뒀어요"라고 나온 사진은 원본 그대로라 정보가 남아 있어요.</li>
+      <li>이미 목표보다 작은 사진은 그대로 둬요.</li>
+      <li>목표가 아주 작으면 화질을 낮추고, 그래도 안 되면 사진 크기까지 조금씩 줄여요.</li>
+      <li>아이폰 원본(HEIC)은 브라우저에 따라 열리지 않을 수 있어요. 사파리에서 열거나 JPG로 먼저 바꿔 주세요.</li>
+      <li>모두 내려받기를 누르면 브라우저가 여러 파일 다운로드를 허용할지 물을 수 있어요.</li>
+    </ul>
+  </details>
+
+  <footer>Made by <a href="https://github.com/jihoisworking">jihoisworking</a> · crib #2</footer>
+</main>
+
+<script>
+"use strict";
+
+const $ = (s) => document.querySelector(s);
+const items = [];          // { id, file, thumbUrl, resultUrl, result, error, key, removed, el }
+let nextId = 1;
+let runToken = 0;
+const MAX_PIXELS = 16_000_000; // keeps phones' canvas limits happy
+
+// ---------- helpers ----------
+function fmt(bytes) {
+  if (bytes < 1024) return bytes + " B";
+  if (bytes < 1024 * 1024) return Math.round(bytes / 1024) + " KB";
+  return (bytes / 1048576).toFixed(2) + " MB";
+}
+
+function targetBytes() {
+  const v = $("#target").value;
+  if (v === "custom") {
+    const kb = Number($("#customKb").value);
+    return kb > 0 ? Math.round(kb * 1024) : 0;
+  }
+  return Number(v) * 1024;
+}
+
+const toBlob = (canvas, quality) =>
+  new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+
+function outName(name) {
+  return name.replace(/\.[^.]+$/, "") + "_small.jpg";
+}
+
+// ---------- the shrinking itself ----------
+async function decode(file) {
+  try {
+    return await createImageBitmap(file, { imageOrientation: "from-image" });
+  } catch (_) {
+    return await createImageBitmap(file); // older browsers
+  }
+}
+
+async function shrink(file, target, maxW) {
+  const bmp = await decode(file);
+  const ow = bmp.width, oh = bmp.height;
+  let w = ow, h = oh;
+
+  if (maxW && w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+  if (w * h > MAX_PIXELS) {
+    const s = Math.sqrt(MAX_PIXELS / (w * h));
+    w = Math.floor(w * s); h = Math.floor(h * s);
+  }
+  const resized = w !== ow;
+
+  // Nothing to do: keep the original untouched.
+  if (!resized && (!target || file.size <= target)) {
+    bmp.close();
+    return { blob: file, w: ow, h: oh, ow, oh, kept: true };
+  }
+
+  const canvas = document.createElement("canvas");
+  const draw = (cw, ch) => {
+    canvas.width = cw; canvas.height = ch;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#fff";            // JPEG has no transparency
+    ctx.fillRect(0, 0, cw, ch);
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(bmp, 0, 0, cw, ch);
+  };
+  const done = (blob, extra = {}) => {
+    bmp.close();
+    return { blob, w: canvas.width, h: canvas.height, ow, oh, ...extra };
+  };
+
+  draw(w, h);
+
+  // No size goal: just resize at good quality.
+  if (!target) return done(await toBlob(canvas, 0.92));
+
+  // Size goal: find the best quality that fits; shrink the picture if even low quality is too big.
+  const LOW = 0.5, HIGH = 0.95;
+  let scale = 1;
+  for (let round = 0; round < 20; round++) {
+    const lowest = await toBlob(canvas, LOW);
+    if (lowest.size <= target) {
+      let best = lowest, lo = LOW, hi = HIGH;
+      for (let i = 0; i < 6; i++) {
+        const mid = (lo + hi) / 2;
+        const b = await toBlob(canvas, mid);
+        if (b.size <= target) { best = b; lo = mid; } else { hi = mid; }
+      }
+      return done(best);
+    }
+    // File size roughly follows the pixel count, so aim straight for the target instead of tiny steps.
+    scale *= Math.min(0.9, Math.max(0.3, Math.sqrt(target / lowest.size) * 1.08));
+    const nw = Math.max(1, Math.round(w * scale));
+    const nh = Math.max(1, Math.round(h * scale));
+    if (Math.min(nw, nh) < 100) return done(lowest, { missed: true });
+    draw(nw, nh);
+  }
+  return done(await toBlob(canvas, LOW), { missed: true });
+}
+
+// ---------- processing queue ----------
+async function processAll() {
+  const token = ++runToken;
+  const target = targetBytes();
+  const maxW = Number($("#maxw").value);
+  const key = target + "|" + maxW;
+
+  for (const it of [...items]) {
+    if (it.removed) continue;
+    if (it.key === key && (it.result || it.error)) continue;
+    it.working = true;
+    render(it);
+    try {
+      const r = await shrink(it.file, target, maxW);
+      if (token !== runToken) return;          // settings changed: a newer run takes over
+      setResult(it, r, null);
+    } catch (e) {
+      if (token !== runToken) return;
+      setResult(it, null, "이 사진은 열 수 없었어요. JPG나 PNG로 바꿔서 다시 올려 볼까요?");
+    }
+    it.key = key;
+    it.working = false;
+    render(it);
+    updateSummary();
+  }
+  updateSummary();
+}
+
+function setResult(it, r, error) {
+  if (it.resultUrl) URL.revokeObjectURL(it.resultUrl);
+  it.result = r;
+  it.error = error;
+  it.resultUrl = r ? URL.createObjectURL(r.blob) : null;
+}
+
+// ---------- UI ----------
+function addFiles(fileList) {
+  const files = [...fileList].filter((f) => f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name));
+  if (!files.length) return;
+  for (const file of files) {
+    const it = { id: nextId++, file, thumbUrl: URL.createObjectURL(file), el: makeCard() };
+    items.push(it);
+    $("#list").appendChild(it.el);
+    it.el.querySelector(".thumb").src = it.thumbUrl;
+    it.el.querySelector(".thumb").alt = "";
+    it.el.querySelector(".name").textContent = file.name;
+    it.el.querySelector(".name").title = file.name;
+    it.el.querySelector(".rm").addEventListener("click", () => removeItem(it));
+    render(it);
+  }
+  updateSummary();
+  processAll();
+}
+
+function makeCard() {
+  const el = document.createElement("article");
+  el.className = "card";
+  el.innerHTML = `
+    <img class="thumb" alt="">
+    <div class="info">
+      <div class="name"></div>
+      <div class="result"></div>
+      <div class="meta"></div>
+      <div class="note"></div>
+    </div>
+    <div class="btns">
+      <a class="btn dl" hidden>받기</a>
+      <button class="rm" type="button" aria-label="목록에서 지우기">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>`;
+  return el;
+}
+
+function render(it) {
+  const q = (s) => it.el.querySelector(s);
+  const f = it.file;
+  const r = it.result;
+  const dl = q(".dl");
+  const note = q(".note");
+  note.className = "note";
+  note.textContent = "";
+  it.el.classList.toggle("working", !!it.working || (!r && !it.error));
+
+  if (it.error) {
+    q(".result").textContent = fmt(f.size);
+    q(".meta").textContent = "";
+    note.textContent = it.error;
+    note.classList.add("err");
+    dl.hidden = true;
+  } else if (!r) {
+    q(".result").textContent = "줄이는 중이에요";
+    q(".meta").textContent = fmt(f.size);
+    dl.hidden = true;
+  } else {
+    if (r.kept) {
+      q(".result").innerHTML = `<b>${fmt(r.blob.size)}</b>`;
+      q(".meta").textContent = `${r.ow}×${r.oh}`;
+      note.textContent = "이미 목표보다 작아서 그대로 뒀어요.";
+    } else {
+      const pct = Math.min(99, Math.max(0, Math.round((1 - r.blob.size / f.size) * 100)));
+      q(".result").innerHTML = `${fmt(f.size)} → <b>${fmt(r.blob.size)}</b>`;
+      q(".meta").innerHTML = `<span class="good">${pct}% 줄었어요</span> · ${r.w}×${r.h}`;
+      if (r.missed) note.textContent = "목표 용량까지는 줄이지 못했어요. 목표를 조금 높이거나 가로 크기를 줄여 보세요.";
+    }
+    dl.hidden = false;
+    dl.href = it.resultUrl;
+    dl.download = r.kept ? f.name : outName(f.name);
+  }
+}
+
+function removeItem(it) {
+  it.removed = true;
+  URL.revokeObjectURL(it.thumbUrl);
+  if (it.resultUrl) URL.revokeObjectURL(it.resultUrl);
+  it.el.remove();
+  items.splice(items.indexOf(it), 1);
+  updateSummary();
+}
+
+function updateSummary() {
+  const has = items.length > 0;
+  $("#summary").hidden = !has;
+  $("#actions").hidden = !has;
+  if (!has) return;
+
+  const done = items.filter((i) => i.result);
+  const before = done.reduce((s, i) => s + i.file.size, 0);
+  const after = done.reduce((s, i) => s + i.result.blob.size, 0);
+  $("#summary").innerHTML = done.length
+    ? `<span class="s-label">총 ${items.length}장</span><span class="s-big">${fmt(before)} → <b>${fmt(after)}</b></span>`
+    : `<span class="s-label">총 ${items.length}장</span><span class="s-big">줄이는 중이에요</span>`;
+  $("#dlAll").disabled = done.length === 0;
+}
+
+// ---------- events ----------
+// The whole card opens the picker (the button inside it just bubbles up to this).
+$("#drop").addEventListener("click", () => $("#file").click());
+$("#file").addEventListener("click", (e) => e.stopPropagation());
+$("#file").addEventListener("change", (e) => { addFiles(e.target.files); e.target.value = ""; });
+
+const drop = $("#drop");
+["dragenter", "dragover"].forEach((t) =>
+  drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach((t) =>
+  drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", (e) => addFiles(e.dataTransfer.files));
+// dropping a photo outside the box should not make the browser open it
+["dragover", "drop"].forEach((t) => window.addEventListener(t, (e) => e.preventDefault()));
+window.addEventListener("drop", (e) => { if (!drop.contains(e.target)) addFiles(e.dataTransfer.files); });
+
+document.addEventListener("paste", (e) => {
+  const files = [...(e.clipboardData?.files || [])];
+  if (files.length) addFiles(files);
+});
+
+$("#target").addEventListener("change", () => {
+  $("#customWrap").hidden = $("#target").value !== "custom";
+  processAll();
+});
+$("#customKb").addEventListener("change", processAll);
+$("#maxw").addEventListener("change", processAll);
+
+$("#clear").addEventListener("click", () => [...items].forEach(removeItem));
+
+$("#dlAll").addEventListener("click", () => {
+  const ready = items.filter((i) => i.result);
+  ready.forEach((it, n) => setTimeout(() => {
+    const a = document.createElement("a");
+    a.href = it.resultUrl;
+    a.download = it.result.kept ? it.file.name : outName(it.file.name);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }, n * 300));
+});
+</script>
+</body>
+</html>
